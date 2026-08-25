@@ -24,7 +24,8 @@ dnf5 install -y \
     plasma-login-manager \
     kcm-plasmalogin \
     kup-backup \
-    crun-krun
+    crun-krun \
+    bat
 
 dnf5 remove -y \
     firefox \
