@@ -1,0 +1,3 @@
+docker:
+  ghcr.io/bbukowski/kinoite-custom:
+    use-sigstore-attachments: true

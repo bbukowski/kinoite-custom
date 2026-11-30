@@ -5,6 +5,18 @@ set -ouex pipefail
 # Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
 
+# Only accept updates of this image signed with cosign.pub (the public half
+# of SIGNING_SECRET). Without this rule, the policy's catch-all accepts
+# unsigned images. Fetching the signatures is enabled in
+# system_files/etc/containers/registries.d/kinoite-custom.yaml
+install -Dm644 /ctx/cosign.pub /etc/pki/containers/kinoite-custom.pub
+jq '.transports.docker["ghcr.io/bbukowski/kinoite-custom"] = [{
+      "type": "sigstoreSigned",
+      "keyPath": "/etc/pki/containers/kinoite-custom.pub",
+      "signedIdentity": {"type": "matchRepository"}
+    }]' /etc/containers/policy.json > /etc/containers/policy.json.tmp
+mv /etc/containers/policy.json.tmp /etc/containers/policy.json
+
 ### Install packages
 
 # Packages can be installed from any enabled yum repo on the image.
