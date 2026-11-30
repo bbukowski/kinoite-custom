@@ -1,0 +1,22 @@
+### blacklist for usb autosuspend
+# ?
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="093a", ATTR{idProduct}=="2521", GOTO="power_usb_rules_end"
+# JLAB Headset
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="4c4a", ATTR{idProduct}=="4155", GOTO="power_usb_rules_end"
+# Cherry Wireless Keyboard/Mouse Set
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="046a", ATTR{idProduct}=="0118", GOTO="power_usb_rules_end"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="3654", ATTR{idProduct}=="4155", GOTO="power_usb_rules_end"
+# Steelseries Mouse
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1038", ATTR{idProduct}=="1729", GOTO="power_usb_rules_end"
+# Logitech M185
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="046d", ATTR{idProduct}=="c534", GOTO="power_usb_rules_end"
+# Eltern Anker Maus
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="3554", ATTR{idProduct}=="fc03", GOTO="power_usb_rules_end"
+# Eltern Fujitsu Tastatur
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bf8", ATTR{idProduct}=="101e", GOTO="power_usb_rules_end"
+
+
+### Default autosuspend all usb devices
+ACTION=="add", SUBSYSTEM=="usb", TEST=="power/control", ATTR{power/control}="auto"
+
+LABEL="power_usb_rules_end"
