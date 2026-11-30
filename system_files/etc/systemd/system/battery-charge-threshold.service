@@ -4,8 +4,11 @@ ConditionPathExists=/sys/class/power_supply/BAT0
 
 [Service]
 Type=oneshot
-ExecStart=/bin/bash -c '/bin/echo 80 > /sys/class/power_supply/BAT0/charge_control_end_threshold'
-ExecStart=/bin/bash -c '/bin/echo 61 > /sys/class/power_supply/BAT0/charge_control_start_threshold'
+# Reset the start threshold first: the kernel rejects an end threshold below
+# the current start (and vice versa), so this order is valid from any state.
+ExecStart=/bin/bash -c 'echo 0 | tee /sys/class/power_supply/BAT0/charge_control_start_threshold'
+ExecStart=/bin/bash -c 'echo 80 | tee /sys/class/power_supply/BAT0/charge_control_end_threshold'
+ExecStart=/bin/bash -c 'echo 61 | tee /sys/class/power_supply/BAT0/charge_control_start_threshold'
 
 [Install]
 WantedBy=multi-user.target
