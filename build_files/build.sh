@@ -56,9 +56,9 @@ dnf5 remove -y \
 # dnf5 -y copr disable ublue-os/staging
 
 # Install topgrade
-dnf5 -y copr enable lilay/topgrade
-dnf5 -y install topgrade
-dnf5 -y copr disable lilay/topgrade
+#dnf5 -y copr enable lilay/topgrade
+#dnf5 -y install topgrade
+#dnf5 -y copr disable lilay/topgrade
 
 #### Example for enabling a System Unit File
 
