@@ -4,6 +4,8 @@ set -ouex pipefail
 
 # Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
+# git only keeps 644/755; sudo wants sudoers files not readable by everyone
+chmod 0640 /etc/sudoers.d/99-default-editor
 
 # Only accept updates of this image signed with cosign.pub (the public half
 # of SIGNING_SECRET). Without this rule, the policy's catch-all accepts
