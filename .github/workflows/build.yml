@@ -163,9 +163,10 @@ jobs:
         with:
           # The laptop only accepts images signed with cosign.pub (see build_files/build.sh).
           # Before bumping to cosign v3, add --new-bundle-format=false --use-signing-config=false
-          # to the `cosign sign` command below: rpm-ostree can't verify cosign v3's default
-          # format (containers/container-libs#388, coreos/rpm-ostree#5509), and the laptop
-          # would refuse every update.
+          # to the `cosign sign` command below: bootc and rpm-ostree verify signatures with
+          # containers/image, which can't read cosign v3's default format
+          # (containers/container-libs#388, coreos/rpm-ostree#5509), so the laptop would
+          # refuse every update.
           cosign-release: 'v2.6.1'
 
       - name: Sign container image
