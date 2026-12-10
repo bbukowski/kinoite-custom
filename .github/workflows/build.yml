@@ -28,7 +28,8 @@ concurrency:
 jobs:
   build_push:
     name: Build and push image
-    runs-on: ubuntu-24.04
+    # Same runner as upstream: its newer podman runs the rechunk step
+    runs-on: ubuntu-26.04
 
     permissions:
       contents: read
@@ -105,29 +106,41 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           oci: false
 
-      # Rechunk is a script that we use on Universal Blue to make sure there isnt a single huge layer when your image gets published.
-      # This does not make your image faster to download, just provides better resumability and fixes a few errors.
-      # Documentation for Rechunk is provided on their github repository at https://github.com/hhd-dev/rechunk
-      # You can enable it by uncommenting the following lines:
-      # - name: Run Rechunker
-      #   id: rechunk
-      #   uses: ublue-os/legacy-rechunk@a925083d9af7cb04b3e2a6e8c01bfa495f38b710 # v1.0.0
-      #   with:
-      #     rechunk: 'ghcr.io/ublue-os/legacy-rechunk:v1.0.0-x86_64'
-      #     ref: "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     prev-ref: "${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     skip_compression: true
-      #     version: ${{ env.CENTOS_VERSION }}
-      #     labels: ${{ steps.metadata.outputs.labels }} # Rechunk strips out all the labels during build, this needs to be reapplied here with newline separator
-
-      # This is necessary so that the podman socket can find the rechunked image on its storage
-      # - name: Load in podman and tag
-      #   run: |
-      #     IMAGE=$(podman pull ${{ steps.rechunk.outputs.ref }})
-      #     sudo rm -rf ${{ steps.rechunk.outputs.output }}
-      #     for tag in ${{ steps.metadata.outputs.tags }}; do
-      #       podman tag $IMAGE ${{ env.IMAGE_NAME }}:$tag
-      #     done
+      # Split the image into many small layers (about one per group of packages), so the
+      # laptop only downloads the layers that changed. Same tool as upstream's
+      # `just ostree-rechunk`: rpm-ostree from the image just built. Two additions:
+      # --rootfs drops the image's labels, so they are passed again (rpm-ostree status
+      # shows org.opencontainers.image.version), and --previous-build keeps the split
+      # the same as in the last published image, so unchanged layers stay identical.
+      - name: Rechunk image
+        env:
+          LABELS: ${{ steps.metadata.outputs.labels }}
+          TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          set -euo pipefail
+          IMAGE="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
+          GRAPHROOT="$(podman info --format '{{.Store.GraphRoot}}')"
+          LABEL_ARGS=()
+          while IFS= read -r label; do
+            [[ -n "${label}" ]] && LABEL_ARGS+=("--label=${label}")
+          done <<< "${LABELS}"
+          podman run --rm --pull=never --privileged \
+            --mount=type=image,src="${IMAGE}",target=/rpm-ostree \
+            --mount=type=bind,src="${GRAPHROOT}",target=/run/host-container-storage,rw \
+            --mount=type=tmpfs,target=/run/rpm-ostree-storage \
+            --entrypoint /usr/bin/rpm-ostree \
+            "${IMAGE}" \
+            compose build-chunked-oci \
+            --bootc --format-version=2 --max-layers 127 \
+            --rootfs /rpm-ostree \
+            --previous-build "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "${LABEL_ARGS[@]}" \
+            --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]${IMAGE}"
+          # buildah-build tagged the unchunked image with every tag; point them all at the new one
+          for tag in ${TAGS}; do
+            podman tag "${IMAGE}" "localhost/${IMAGE_NAME}:${tag}"
+          done
+          podman image inspect "${IMAGE}" --format 'layers: {{len .RootFS.Layers}}  version: {{index .Labels "org.opencontainers.image.version"}}'
 
       # These `if` statements are so that pull requests for your custom images do not make it publish any packages under your name without you knowing
       # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work
